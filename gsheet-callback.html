@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Google Sheets Auth Callback</title>
+<style>
+body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f0f4f8}
+.box{background:#fff;padding:30px 40px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.1);text-align:center;max-width:400px}
+h2{margin:0 0 10px;color:#0f9d58}
+p{color:#666;margin:0;line-height:1.5}
+.spinner{width:40px;height:40px;border:3px solid #e2e8f0;border-top-color:#0f9d58;border-radius:50%;animation:spin 1s linear infinite;margin:20px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error{color:#ef4444}
+.success{color:#10b981}
+</style>
+</head>
+<body>
+<div class="box">
+<div id="loading">
+  <div class="spinner"></div>
+  <h2>Connecting...</h2>
+  <p>Completing Google authentication</p>
+</div>
+<div id="success" style="display:none">
+  <h2 class="success">✓ Connected!</h2>
+  <p>You can close this window and return to the CMS.<br>This window will close automatically.</p>
+</div>
+<div id="error" style="display:none">
+  <h2 class="error">✗ Error</h2>
+  <p id="error-msg">Authentication failed</p>
+</div>
+</div>
+<script>
+(function(){
+  var hash=window.location.hash.substring(1);
+  var params=new URLSearchParams(hash);
+  var token=params.get('access_token');
+  var error=params.get('error');
+  var errorDesc=params.get('error_description');
+  
+  if(token){
+    // Store token
+    localStorage.setItem('abcms_gsheet_token',token);
+    // Also pass to opener if available
+    if(window.opener){
+      try{
+        window.opener.postMessage({type:'google-oauth-token',token:token},'*');
+      }catch(e){}
+    }
+    document.getElementById('loading').style.display='none';
+    document.getElementById('success').style.display='block';
+    setTimeout(function(){window.close()},3000);
+  }else if(error){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('error').style.display='block';
+    document.getElementById('error-msg').textContent=errorDesc||error;
+  }else{
+    document.getElementById('loading').style.display='none';
+    document.getElementById('error').style.display='block';
+    document.getElementById('error-msg').textContent='No access token received';
+  }
+})();
+</script>
+</body>
+</html>
